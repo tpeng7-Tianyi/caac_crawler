@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$SkipShortcuts
 )
 
@@ -34,12 +34,6 @@ if (-not ($chromeCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_)
     throw "未找到 Google Chrome 稳定版，请先安装 Chrome。"
 }
 
-$node = Get-Command node -ErrorAction SilentlyContinue
-$npm = Get-Command npm -ErrorAction SilentlyContinue
-if (-not $node -or -not $npm) {
-    throw "未找到 Node.js/npm。请先安装 Node.js LTS。"
-}
-
 if (-not (Test-Path -LiteralPath ".venv\Scripts\python.exe")) {
     & $pythonExe @pythonPrefix -m venv .venv
     if ($LASTEXITCODE -ne 0) { throw "创建Python虚拟环境失败。" }
@@ -52,13 +46,6 @@ $requirementsLock = Join-Path $PSScriptRoot "requirements.lock.txt"
 if ($LASTEXITCODE -ne 0) { throw "安装锁定版本依赖失败。" }
 & $venvPython -m pip install --no-deps --editable $projectRoot
 if ($LASTEXITCODE -ne 0) { throw "安装项目命令失败。" }
-
-& $node.Source -e "import('@oai/artifact-tool')" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "正在安装 Excel 导出组件 @oai/artifact-tool……"
-    & $npm.Source install --no-save --no-package-lock "@oai/artifact-tool"
-    if ($LASTEXITCODE -ne 0) { throw "Excel 导出组件安装失败。" }
-}
 
 New-Item -ItemType Directory -Force -Path (Join-Path $projectRoot "logs") | Out-Null
 
@@ -81,4 +68,5 @@ if (-not $SkipShortcuts) {
 }
 
 Write-Host "安装完成。项目目录：$projectRoot"
+Write-Host "Excel 导出：已安装跨平台 Python 组件，无需 Node.js"
 Write-Host "统一抓取入口：deploy\windows\run-sync-all.ps1"

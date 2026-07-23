@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet("all", "caac", "zhaobiao")]
     [string]$Source = "all"
 )
@@ -13,7 +13,6 @@ $crawler = Join-Path $projectRoot ".venv\Scripts\caac-tender-crawler.exe"
 if (-not (Test-Path -LiteralPath $crawler)) {
     throw "虚拟环境不存在，请先运行 deploy\windows\bootstrap.ps1。"
 }
-$node = Get-Command node -ErrorAction Stop
 $logDir = Join-Path $projectRoot "logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
@@ -26,8 +25,7 @@ $arguments = @(
     "--keywords", (Join-Path $projectRoot "config\keywords.toml"),
     "--relevance", (Join-Path $projectRoot "config\relevance.toml"),
     "--output-dir", (Join-Path $projectRoot "output\daily"),
-    "--lock-path", (Join-Path $projectRoot "data\caac_tender_sync.lock"),
-    "--node-bin", $node.Source
+    "--lock-path", (Join-Path $projectRoot "data\caac_tender_sync.lock")
 )
 
 Write-Host "开始统一抓取，日志：$logPath"
