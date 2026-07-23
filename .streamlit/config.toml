@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#0B6488"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F8FA"
+textColor = "#111111"
+font = "sans serif"
+chartCategoricalColors = ["#0B6488", "#287FA0", "#5A9BB3", "#84B5C5"]
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

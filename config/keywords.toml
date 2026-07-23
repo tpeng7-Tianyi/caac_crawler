@@ -1,0 +1,109 @@
+version = 1
+
+[[keywords]]
+label = "ADSB"
+aliases = ["ADSB", "ADS-B", "ADS B"]
+
+[[keywords]]
+label = "机场大屏"
+aliases = ["机场大屏"]
+
+[[keywords]]
+label = "ACDM"
+aliases = ["ACDM", "A-CDM", "A CDM"]
+
+[[keywords]]
+label = "GMAN"
+aliases = ["GMAN", "G-MAN", "G MAN"]
+
+[[keywords]]
+label = "机场地面运行管理系统"
+aliases = ["机场地面运行管理系统"]
+
+[[keywords]]
+label = "VM机场车辆管理"
+aliases = ["VM机场车辆管理", "机场车辆管理", "机场车辆管理系统"]
+
+[[keywords]]
+label = "雷达"
+aliases = ["雷达"]
+
+[[keywords]]
+label = "机坪监控"
+aliases = ["机坪监控"]
+
+[[keywords]]
+label = "FIDS智慧航显"
+aliases = ["FIDS", "智慧航显", "航班信息显示系统"]
+
+[[keywords]]
+label = "机场"
+aliases = ["机场"]
+
+[[keywords]]
+label = "机场集成"
+aliases = ["机场集成"]
+
+[[keywords]]
+label = "集成"
+aliases = ["集成"]
+
+[[keywords]]
+label = "视频监控"
+aliases = ["视频监控"]
+
+[[keywords]]
+label = "对讲机"
+aliases = ["对讲机"]
+
+[[keywords]]
+label = "民航"
+aliases = ["民航"]
+
+[[keywords]]
+label = "民航数据"
+aliases = ["民航数据"]
+
+[[keywords]]
+label = "航司系统"
+aliases = ["航司系统"]
+
+[[keywords]]
+label = "行李查询系统"
+aliases = ["行李查询系统"]
+
+[[keywords]]
+label = "航班动态"
+aliases = ["航班动态"]
+
+[[keywords]]
+label = "除冰"
+aliases = ["除冰"]
+
+[[keywords]]
+label = "智慧机坪"
+aliases = ["智慧机坪"]
+
+[[keywords]]
+label = "太原三期改扩建"
+aliases = ["太原三期改扩建"]
+
+[[keywords]]
+label = "南京"
+aliases = ["南京"]
+
+[[keywords]]
+label = "江苏省机场集团"
+aliases = ["江苏省机场集团"]
+
+[[keywords]]
+label = "电子飞行包"
+aliases = ["电子飞行包"]
+
+[[keywords]]
+label = "地服"
+aliases = ["地服"]
+
+[[keywords]]
+label = "运控"
+aliases = ["运控"]
