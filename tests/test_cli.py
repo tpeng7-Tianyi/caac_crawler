@@ -30,6 +30,7 @@ def test_sync_all_defaults_to_all_manual_sources() -> None:
     assert args.caac_bootstrap_days == 30
     assert args.zhaobiao_bootstrap_days == 10
     assert args.bootstrap_days is None
+    assert args.days is None
     assert args.overlap_days == 7
     assert args.relevance == Path("config") / "relevance.toml"
 
@@ -40,6 +41,9 @@ def test_sync_all_defaults_to_all_manual_sources() -> None:
         ["sync-all", "--bootstrap-days", "14"]
     )
     assert compatibility.bootstrap_days == 14
+
+    one_day = build_parser().parse_args(["sync-all", "--days", "1"])
+    assert one_day.days == 1
 
 
 def test_import_cache_and_export_commands_parse() -> None:

@@ -180,6 +180,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="兼容旧参数：同时覆盖两个来源的首次同步天数",
     )
     sync_all_parser.add_argument(
+        "--days",
+        type=_positive_days,
+        default=None,
+        help="强制两个来源仅抓最近指定自然日，不自动扩大范围补抓断档",
+    )
+    sync_all_parser.add_argument(
         "--overlap-days", type=_positive_days, default=7
     )
     sync_all_parser.add_argument(
@@ -406,6 +412,7 @@ def _run_sync_all(args: argparse.Namespace) -> int:
                     bootstrap_days=caac_bootstrap_days,
                     overlap_days=args.overlap_days,
                     batch_id=batch_id,
+                    forced_days=args.days,
                 )
 
         def run_zhaobiao(batch_id: str):
@@ -423,6 +430,7 @@ def _run_sync_all(args: argparse.Namespace) -> int:
                     batch_id=batch_id,
                     bootstrap_days=zhaobiao_bootstrap_days,
                     overlap_days=args.overlap_days,
+                    forced_days=args.days,
                 )
 
         batch = run_batch(

@@ -42,11 +42,13 @@ class FakeClient:
     def __init__(self, *, incomplete: bool = False, unrelated: bool = False) -> None:
         self.incomplete = incomplete
         self.unrelated = unrelated
+        self.search_windows: list[tuple[date, date]] = []
 
     def wait_for_login(self):
         return None
 
     def search(self, rules, *, start_date, end_date, search_anchor_terms=()):
+        self.search_windows.append((start_date, end_date))
         errors = [{"error": "coverage gap"}] if self.incomplete else []
         return SearchCollection([listing()], 1, 1, errors)
 
@@ -314,6 +316,24 @@ def test_rejected_record_is_not_stored(tmp_path: Path) -> None:
         )
         assert outcome.result.stats["rejected"] == 1
         assert store.count_announcements() == 0
+
+
+def test_forced_days_limits_zhaobiao_to_today(tmp_path: Path) -> None:
+    client = FakeClient()
+    today = date(2026, 7, 21)
+    with SQLiteStore(tmp_path / "z.sqlite3") as store:
+        outcome = sync_zhaobiao_to_database(
+            client,
+            store,
+            keyword_rules=KEYWORDS,
+            relevance_rules=RELEVANCE,
+            today=today,
+            forced_days=1,
+        )
+
+    assert outcome.status == "completed"
+    assert outcome.result.stats["requested_days"] == 1
+    assert client.search_windows == [(today, today)]
 
 
 def test_incomplete_search_does_not_advance_watermark(tmp_path: Path) -> None:

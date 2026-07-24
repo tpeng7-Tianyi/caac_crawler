@@ -18,6 +18,8 @@ def test_windows_scripts_support_literal_project_paths_without_scheduling() -> N
     assert "Get-Command node" not in combined
     assert "@oai/artifact-tool" not in combined
     assert "--node-bin" not in combined
+    assert '"--days", $Days' in runner
+    assert '-Days 1' in bootstrap
     assert "Tee-Object -FilePath $logPath" in runner
     assert "schtasks" not in combined.lower()
     assert "/Applications" not in combined

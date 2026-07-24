@@ -55,7 +55,7 @@ if (-not $SkipShortcuts) {
     $shortcut = $shell.CreateShortcut((Join-Path $desktop "民航招标统一抓取.lnk"))
     $shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
     $runner = Join-Path $PSScriptRoot "run-sync-all.ps1"
-    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$runner`""
+    $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$runner`" -Days 1"
     $shortcut.WorkingDirectory = $projectRoot
     $shortcut.Save()
 

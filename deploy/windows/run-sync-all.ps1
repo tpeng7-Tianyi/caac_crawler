@@ -1,11 +1,16 @@
 ﻿param(
     [ValidateSet("all", "caac", "zhaobiao")]
-    [string]$Source = "all"
+    [string]$Source = "all",
+    [int]$Days = 0
 )
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 $env:PYTHONUTF8 = "1"
+
+if ($Days -lt 0 -or $Days -gt 365) {
+    throw "Days 必须为 1 到 365；省略或传 0 时使用自动补抓范围。"
+}
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location -LiteralPath $projectRoot
@@ -27,6 +32,9 @@ $arguments = @(
     "--output-dir", (Join-Path $projectRoot "output\daily"),
     "--lock-path", (Join-Path $projectRoot "data\caac_tender_sync.lock")
 )
+if ($Days -gt 0) {
+    $arguments += @("--days", $Days)
+}
 
 Write-Host "开始统一抓取，日志：$logPath"
 & $crawler @arguments 2>&1 | Tee-Object -FilePath $logPath
