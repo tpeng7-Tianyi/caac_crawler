@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import os
 import sqlite3
 import sys
 from datetime import datetime
@@ -95,7 +94,6 @@ def build_parser() -> argparse.ArgumentParser:
     crawl_parser.add_argument("--delay", type=_non_negative_float, default=1.0, help="请求最小间隔秒数")
     crawl_parser.add_argument("--timeout", type=_positive_float, default=60.0, help="单请求超时秒数")
     crawl_parser.add_argument("--refresh-existing", action="store_true", help="忽略缓存并刷新已有详情")
-    crawl_parser.add_argument("--node-bin", help="Node.js 可执行文件路径")
     crawl_parser.add_argument(
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -139,7 +137,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sync_parser.add_argument("--delay", type=_non_negative_float, default=1.0)
     sync_parser.add_argument("--timeout", type=_positive_float, default=60.0)
-    sync_parser.add_argument("--node-bin", help="Node.js 可执行文件路径")
     sync_parser.add_argument(
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -183,6 +180,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="兼容旧参数：同时覆盖两个来源的首次同步天数",
     )
     sync_all_parser.add_argument(
+        "--days",
+        type=_positive_days,
+        default=None,
+        help="强制两个来源仅抓最近指定自然日，不自动扩大范围补抓断档",
+    )
+    sync_all_parser.add_argument(
         "--overlap-days", type=_positive_days, default=7
     )
     sync_all_parser.add_argument(
@@ -193,7 +196,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sync_all_parser.add_argument("--delay", type=_non_negative_float, default=1.0)
     sync_all_parser.add_argument("--timeout", type=_positive_float, default=60.0)
-    sync_all_parser.add_argument("--node-bin", help="Node.js 可执行文件路径")
     sync_all_parser.add_argument(
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
@@ -214,7 +216,6 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument(
         "--output-dir", type=Path, default=Path("output/export")
     )
-    export_parser.add_argument("--node-bin", help="Node.js 可执行文件路径")
     return parser
 
 
@@ -244,9 +245,7 @@ def _run_crawl(args: argparse.Namespace) -> int:
     jsonl_path = args.output_dir / f"caac_tender_matches_{timestamp}.jsonl"
     xlsx_path = args.output_dir / f"caac_tender_matches_{timestamp}.xlsx"
     export_jsonl(result, jsonl_path)
-    qa_env = os.environ.get("CAAC_EXCEL_QA_DIR")
-    qa_dir = Path(qa_env) if qa_env else None
-    export_excel(result, rules, xlsx_path, node_bin=args.node_bin, qa_dir=qa_dir)
+    export_excel(result, rules, xlsx_path)
 
     if result.errors:
         error_path = args.output_dir / f"caac_tender_errors_{timestamp}.json"
@@ -274,7 +273,6 @@ def _export_result(
     *,
     stem: str,
     output_format: str = "both",
-    node_bin: str | None = None,
 ) -> list[Path]:
     if not result.records:
         return []
@@ -286,7 +284,7 @@ def _export_result(
         paths.append(jsonl_path)
     if output_format in {"both", "xlsx"}:
         xlsx_path = output_dir / f"{stem}.xlsx"
-        export_excel(result, rules, xlsx_path, node_bin=node_bin)
+        export_excel(result, rules, xlsx_path)
         paths.append(xlsx_path)
     return paths
 
@@ -295,8 +293,6 @@ def _export_pending_runs(
     store: SQLiteStore,
     rules,
     output_dir: Path,
-    *,
-    node_bin: str | None,
 ) -> list[Path]:
     exported: list[Path] = []
     for run_id in store.pending_export_run_ids():
@@ -311,7 +307,6 @@ def _export_pending_runs(
                 rules,
                 output_dir,
                 stem=f"caac_tender_delta_run_{run_id}_{timestamp}",
-                node_bin=node_bin,
             )
         except Exception as exc:
             store.set_export_status(run_id, "failed", str(exc))
@@ -326,8 +321,6 @@ def _export_batch(
     rules,
     batch_id: str,
     output_dir: Path,
-    *,
-    node_bin: str | None,
 ) -> list[Path]:
     run_ids = store.pending_export_run_ids(batch_id=batch_id)
     if not run_ids:
@@ -344,7 +337,6 @@ def _export_batch(
             rules,
             output_dir,
             stem=f"aviation_tender_delta_batch_{batch_id[:12]}_{timestamp}",
-            node_bin=node_bin,
         )
     except Exception as exc:
         for run_id in run_ids:
@@ -381,9 +373,7 @@ def _run_sync(args: argparse.Namespace) -> int:
                 bootstrap_days=args.bootstrap_days,
                 overlap_days=args.overlap_days,
             )
-        exported = _export_pending_runs(
-            store, rules, args.output_dir, node_bin=args.node_bin
-        )
+        exported = _export_pending_runs(store, rules, args.output_dir)
     stats = outcome.result.stats
     print(f"同步批次：{outcome.run_id}")
     print(f"扫描公告：{stats['scanned']}")
@@ -422,6 +412,7 @@ def _run_sync_all(args: argparse.Namespace) -> int:
                     bootstrap_days=caac_bootstrap_days,
                     overlap_days=args.overlap_days,
                     batch_id=batch_id,
+                    forced_days=args.days,
                 )
 
         def run_zhaobiao(batch_id: str):
@@ -439,6 +430,7 @@ def _run_sync_all(args: argparse.Namespace) -> int:
                     batch_id=batch_id,
                     bootstrap_days=zhaobiao_bootstrap_days,
                     overlap_days=args.overlap_days,
+                    forced_days=args.days,
                 )
 
         batch = run_batch(
@@ -451,7 +443,6 @@ def _run_sync_all(args: argparse.Namespace) -> int:
             keyword_rules,
             batch.batch_id,
             args.output_dir,
-            node_bin=args.node_bin,
         )
 
     print(f"\n统一批次：{batch.batch_id}")
@@ -498,7 +489,6 @@ def _run_export(args: argparse.Namespace) -> int:
         args.output_dir,
         stem=f"caac_tender_{scope}_{timestamp}",
         output_format=args.format,
-        node_bin=args.node_bin,
     )
     if not paths:
         print("没有符合条件的命中公告，未生成文件。")

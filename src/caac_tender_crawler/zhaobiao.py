@@ -565,7 +565,10 @@ def _requested_window(
     today: date,
     bootstrap_days: int,
     overlap_days: int,
+    forced_days: int | None = None,
 ) -> tuple[date, date]:
+    if forced_days is not None:
+        return today - timedelta(days=forced_days - 1), today
     last_success = store.get_source_state("zhaobiao", "last_successful_run_at")
     if not last_success:
         return today - timedelta(days=bootstrap_days - 1), today
@@ -657,6 +660,7 @@ def sync_zhaobiao_to_database(
     bootstrap_days: int = 10,
     overlap_days: int = 7,
     today: date | None = None,
+    forced_days: int | None = None,
 ) -> SyncOutcome:
     started_at = now_text()
     start_date, end_date = _requested_window(
@@ -664,6 +668,7 @@ def sync_zhaobiao_to_database(
         today=today or datetime.now(CHINA_TZ).date(),
         bootstrap_days=bootstrap_days,
         overlap_days=overlap_days,
+        forced_days=forced_days,
     )
     requested_days = (end_date - start_date).days + 1
     run_id = store.start_run(

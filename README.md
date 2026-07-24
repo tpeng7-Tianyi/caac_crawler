@@ -53,11 +53,11 @@ caac-tender-crawler sync-all
 
 同标题、同发布日期的双源记录先合并，再按两个来源的核心字段关键词并集判断。筛选规则位于 `config/relevance.toml` 的 `[dashboard_filter]`；修改后重启看板即可生效，不需要重抓或改写数据库。Excel/JSONL 导出仍保留第一层初筛结果，不受看板规则影响。
 
-CAAC 首次同步默认30天；已有数据库如果从未成功完成过30天覆盖，会在下一次CAAC同步时自动补齐一次，之后恢复至少7天的日常重叠。中国招标网首次同步默认10天，后续至少重叠7天；长时间未运行时两个来源都会扩大日期区间补齐缺口。中国招标网结果超过可访问页数时依次拆分日期和省份，分片数量无法覆盖站点报告数量时不推进该来源水位。
+CAAC 首次同步默认30天；已有数据库如果从未成功完成过30天覆盖，会在下一次CAAC同步时自动补齐一次，之后恢复至少7天的日常重叠。中国招标网首次同步默认10天，后续至少重叠7天；长时间未运行时两个来源都会扩大日期区间补齐缺口。传入 `--days 1` 时会覆盖这套自动补抓策略，两个来源都严格只查询当天，不补抓漏跑日期。中国招标网结果超过可访问页数时依次拆分日期和省份，分片数量无法覆盖站点报告数量时不推进该来源水位。
 
 ## macOS 开发与测试
 
-要求：Python 3.11+、uv、Google Chrome、Node.js和 `@oai/artifact-tool`。
+要求：Python 3.11+、uv 和 Google Chrome。Excel 由公开可安装的 Python `XlsxWriter` 生成，不需要 Node.js。
 
 ```bash
 uv sync --all-extras
@@ -65,6 +65,14 @@ uv run pytest
 uv run caac-tender-crawler sync-all
 uv run streamlit run streamlit_app.py
 ```
+
+首次同步完成后，后续日常工作流只抓当天：
+
+```bash
+uv run caac-tender-crawler sync-all --days 1
+```
+
+`--days 1` 是强制范围：即使中间漏跑多天，也不会自动扩大日期范围。如需补抓断档，去掉 `--days 1` 再运行一次。
 
 只恢复某个来源：
 
@@ -86,7 +94,7 @@ mv "$HOME/Library/LaunchAgents/com.local.caac-tender-crawler.plist" \
 
 ## Windows 10/11 部署
 
-要求：Python 3.11+、Google Chrome稳定版、Node.js LTS。项目可位于中文或含空格的目录，不使用Docker，不安装Windows计划任务。
+要求：Python 3.11+ 和 Google Chrome 稳定版。不需要 Node.js、npm、Git、uv、Docker 或独立 SQLite 软件；项目可位于中文或含空格的目录，不安装 Windows 计划任务。
 
 在PowerShell中进入项目目录后运行：
 
@@ -95,17 +103,25 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\deploy\windows\bootstrap.ps1
 ```
 
-初始化脚本会创建 `.venv`、使用由 `uv.lock` 导出的 `deploy/windows/requirements.lock.txt` 安装固定版本的爬虫/看板/测试依赖、检查Chrome和Node、验证Excel组件，并默认创建“民航招标统一抓取”和“民航招标看板”桌面快捷方式。不希望创建快捷方式时使用：
+初始化脚本会创建 `.venv`、使用由 `uv.lock` 导出的 `deploy/windows/requirements.lock.txt` 安装固定版本的爬虫/看板/测试依赖和 Excel 导出组件、检查 Chrome，并默认创建“民航招标统一抓取”和“民航招标看板”桌面快捷方式。“民航招标统一抓取”快捷方式固定使用 `-Days 1`，用于后续每天只抓当天。Windows PowerShell 5.1 脚本使用 UTF-8 BOM，中文系统不需要手工转换编码。不希望创建快捷方式时使用：
 
 ```powershell
 .\deploy\windows\bootstrap.ps1 -SkipShortcuts
 ```
 
-手动统一抓取：
+首次同步或需要自动补抓断档时：
 
 ```powershell
 .\deploy\windows\run-sync-all.ps1
 ```
+
+首次同步完成后，后续日常只抓当天：
+
+```powershell
+.\deploy\windows\run-sync-all.ps1 -Days 1
+```
+
+此命令即为推荐的 Windows 日常工作流；漏跑后如需补齐缺失日期，临时去掉 `-Days 1` 运行一次。
 
 单来源恢复：
 
@@ -174,10 +190,10 @@ macOS自动化回归：
 uv run pytest
 ```
 
-Excel真实构建：
+Excel 真实构建（公开 Python 运行时，无需 Node.js）：
 
 ```bash
-CAAC_TEST_NODE="$(command -v node)" uv run pytest tests/test_exporters.py
+uv run pytest tests/test_exporters.py
 ```
 
 Windows正式交付前必须在目标机完成一次实机验收：运行 `bootstrap.ps1`，双击统一入口，确认CAAC完成后Chrome弹出、手动登录可继续、统一导出生成、看板来源筛选正常，并确认系统中没有计划任务。

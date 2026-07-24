@@ -1,10 +1,7 @@
-import os
 import zipfile
 from pathlib import Path
 
-import pytest
-
-from caac_tender_crawler.exporters import _find_node, export_excel, export_jsonl
+from caac_tender_crawler.exporters import export_excel, export_jsonl
 from caac_tender_crawler.models import (
     CrawlResult,
     KeywordRule,
@@ -61,32 +58,36 @@ def test_jsonl_export(tmp_path: Path) -> None:
     assert '"raw_detail"' in text
 
 
-def test_node_discovery_accepts_cross_platform_paths(monkeypatch) -> None:
-    windows_node = r"C:\Program Files\nodejs\node.exe"
-    monkeypatch.delenv("CAAC_NODE_BIN", raising=False)
-    monkeypatch.setattr("caac_tender_crawler.exporters.shutil.which", lambda _: windows_node)
-    assert _find_node() == windows_node
-    assert _find_node("/opt/node/bin/node") == "/opt/node/bin/node"
-
-
-@pytest.mark.skipif(not os.environ.get("CAAC_TEST_NODE"), reason="需要 artifact-tool Node 运行时")
-def test_excel_export(tmp_path: Path) -> None:
+def test_excel_export_uses_public_python_runtime(tmp_path: Path) -> None:
     output = tmp_path / "matches.xlsx"
-    qa_dir = tmp_path / "qa"
     rules = [KeywordRule("机场", ("机场",)), KeywordRule("视频监控", ("视频监控",))]
-    export_excel(
+    metadata = export_excel(
         sample_result(),
         rules,
         output,
-        node_bin=os.environ["CAAC_TEST_NODE"],
-        qa_dir=qa_dir,
     )
     assert output.exists() and output.stat().st_size > 1000
-    assert not output.with_name(f"{output.name}.inspect.ndjson").exists()
-    assert {path.name for path in qa_dir.glob("*.png")} == {
-        "匹配结果.png",
-        "关键词汇总.png",
-        "运行摘要.png",
-    }
+    assert metadata["engine"] == "xlsxwriter"
+    assert metadata["records"] == 1
+    assert metadata["sheets"] == ["匹配结果", "关键词汇总", "运行摘要"]
     with zipfile.ZipFile(output) as archive:
         assert "xl/workbook.xml" in archive.namelist()
+        workbook_xml = archive.read("xl/workbook.xml").decode("utf-8")
+        assert all(name in workbook_xml for name in metadata["sheets"])
+        summary_xml = archive.read("xl/worksheets/sheet2.xml").decode("utf-8")
+        assert "'运行摘要'!$B$6" in summary_xml
+        assert "xl/worksheets/_rels/sheet1.xml.rels" in archive.namelist()
+
+
+def test_excel_export_keeps_legacy_arguments_without_using_node(tmp_path: Path) -> None:
+    output = tmp_path / "legacy.xlsx"
+    metadata = export_excel(
+        sample_result(),
+        [KeywordRule("机场", ("机场",))],
+        output,
+        node_bin=r"C:\missing\node.exe",
+        qa_dir=tmp_path / "unused-qa",
+    )
+    assert metadata["engine"] == "xlsxwriter"
+    assert output.exists()
+    assert not (tmp_path / "unused-qa").exists()

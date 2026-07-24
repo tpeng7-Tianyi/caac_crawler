@@ -167,23 +167,32 @@ def sync_to_database(
     bootstrap_days: int = 30,
     overlap_days: int = 7,
     batch_id: str = "",
+    forced_days: int | None = None,
 ) -> SyncOutcome:
     started_at = now_text()
     watermark_before = store.get_source_state("caac", "last_successful_announce_time")
     last_success = store.get_source_state("caac", "last_successful_run_at")
-    is_bootstrap = last_success is None or not store.has_successful_window(
-        "caac", bootstrap_days
-    )
-    requested_days = bootstrap_days if is_bootstrap else overlap_days
-    if last_success and not is_bootstrap:
-        try:
-            elapsed_days = max(
-                0,
-                (datetime.fromisoformat(started_at) - datetime.fromisoformat(last_success)).days,
-            )
-            requested_days = min(365, max(overlap_days, elapsed_days + overlap_days))
-        except ValueError:
-            pass
+    if forced_days is not None:
+        requested_days = forced_days
+    else:
+        is_bootstrap = last_success is None or not store.has_successful_window(
+            "caac", bootstrap_days
+        )
+        requested_days = bootstrap_days if is_bootstrap else overlap_days
+        if last_success and not is_bootstrap:
+            try:
+                elapsed_days = max(
+                    0,
+                    (
+                        datetime.fromisoformat(started_at)
+                        - datetime.fromisoformat(last_success)
+                    ).days,
+                )
+                requested_days = min(
+                    365, max(overlap_days, elapsed_days + overlap_days)
+                )
+            except ValueError:
+                pass
     run_id = store.start_run(
         run_kind="sync",
         started_at=started_at,

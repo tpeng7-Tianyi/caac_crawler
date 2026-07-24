@@ -108,6 +108,22 @@ def test_existing_short_caac_history_is_backfilled_once(tmp_path: Path) -> None:
         assert overlap_client.requested_days == [7]
 
 
+def test_forced_days_bypasses_caac_bootstrap_and_catchup(tmp_path: Path) -> None:
+    existing_rows = [row("a1", "机场项目", "2026-07-15 09:00:00")]
+    with SQLiteStore(tmp_path / "tenders.sqlite3") as store:
+        client = FakeSyncClient(existing_rows)
+        outcome = sync_to_database(
+            client,
+            store,
+            rules=RULES,
+            forced_days=1,
+        )
+
+    assert outcome.status == "completed"
+    assert client.requested_days == [1]
+    assert outcome.result.stats["requested_days"] == 1
+
+
 def test_partial_run_does_not_advance_watermark(tmp_path: Path) -> None:
     initial_rows = [row("a1", "机场项目", "2026-07-15 09:00:00")]
     with SQLiteStore(tmp_path / "tenders.sqlite3") as store:
